@@ -14,6 +14,28 @@ void main() {
       for (final currency in catalog)
         ...(currency['regions'] as List<dynamic>).cast<String>(),
     };
+    expect(regions, contains('French Guiana'));
+    expect(regions, contains('French Southern and Antarctic Lands'));
+    expect(regions, contains('Monaco'));
+    expect(regions, contains('Turks and Caicos Islands'));
+    expect(regions, contains('Palestine'));
+    final euro = (catalog.cast<Map<String, dynamic>>()).singleWhere(
+      (currency) => currency['iso_code'] == 'EUR',
+    );
+    expect(euro['regions'], contains('French Guiana'));
+    expect(euro['regions'], contains('French Southern and Antarctic Lands'));
+    expect(regionCountryCode('French Guiana'), 'GF');
+    final currenciesByCode = {
+      for (final currency in catalog.cast<Map<String, dynamic>>())
+        currency['iso_code'] as String: currency,
+    };
+    for (final currencyCode in ['ILS', 'JOD', 'USD']) {
+      expect(
+        currenciesByCode[currencyCode]!['regions'],
+        contains('Palestine'),
+        reason: currencyCode,
+      );
+    }
     final missing =
         regions.where((region) => regionCountryCode(region) == null).toList()
           ..sort();

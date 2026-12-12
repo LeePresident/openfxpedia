@@ -331,6 +331,13 @@ class _CurrencyMapScreenState extends State<CurrencyMapScreen> {
                     l10n.map_catalog_note,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.map_territorial_disclaimer,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),

@@ -7,6 +7,11 @@ void main() {
   test('resolves country and territory names to ISO flag codes', () {
     expect(regionCountryCode('Hong Kong'), 'HK');
     expect(regionCountryCode('France (except French Polynesia)'), 'FR');
+    expect(regionCountryCode('French Guiana'), 'GF');
+    expect(regionCountryCode('French Southern and Antarctic Lands'), 'TF');
+    expect(regionCountryCode('Monaco'), 'MC');
+    expect(regionCountryCode('Palestine'), 'PS');
+    expect(regionCountryCode('Turks and Caicos Islands'), 'TC');
     expect(regionCountryCode('British Virgin Islands'), 'VG');
     expect(regionCountryCode('Unknown region'), isNull);
   });

@@ -53,6 +53,13 @@ void main() {
     expect(entries['BND']['name'], '文萊元');
     expect(entries['BND']['regions'], ['文萊']);
     expect(entries['EUR']['regions'], contains('黑山'));
+    expect(entries['EUR']['regions'], contains('法屬圭亞那'));
+    expect(entries['EUR']['regions'], contains('法屬南部和南極領地'));
+    expect(entries['EUR']['regions'], contains('摩納哥'));
+    expect(entries['USD']['regions'], contains('特克斯和凱科斯群島'));
+    for (final code in ['ILS', 'JOD', 'USD']) {
+      expect(entries[code]['regions'], contains('巴勒斯坦'), reason: code);
+    }
     expect(entries['KPW']['name'], '朝鮮圜');
     expect(entries['KPW']['major_unit'], '圜');
     expect(entries['KRW']['name'], '韓圜');
@@ -60,6 +67,28 @@ void main() {
     expect(entries['NZD']['regions'], contains('紐西蘭'));
     expect(entries['VED']['major_unit'], '數碼玻利瓦爾');
     expect(entries['VES']['major_unit'], '主權玻利瓦爾');
+
+    final simplifiedOverlay =
+        jsonDecode(
+              await rootBundle.loadString(
+                'assets/data/fiat_currency_overlays/zh_Hans.json',
+              ),
+            )
+            as Map<String, dynamic>;
+    final simplifiedEntries =
+        simplifiedOverlay['entries'] as Map<String, dynamic>;
+
+    expect(simplifiedEntries['EUR']['regions'], contains('法属圭亚那'));
+    expect(simplifiedEntries['EUR']['regions'], contains('法属南部和南极领地'));
+    expect(simplifiedEntries['EUR']['regions'], contains('摩纳哥'));
+    expect(simplifiedEntries['USD']['regions'], contains('特克斯和凯科斯群岛'));
+    for (final code in ['ILS', 'JOD', 'USD']) {
+      expect(
+        simplifiedEntries[code]['regions'],
+        contains('巴勒斯坦'),
+        reason: code,
+      );
+    }
   });
 
   for (final example in [

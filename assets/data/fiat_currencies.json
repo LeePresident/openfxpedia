@@ -1017,6 +1017,8 @@
             "Estonia",
             "Finland (including Åland Islands)",
             "France (except French Polynesia, New Caledonia, Wallis and Futuna)",
+            "French Guiana",
+            "French Southern and Antarctic Lands",
             "Germany",
             "Greece",
             "Holy See",
@@ -1027,6 +1029,7 @@
             "Lithuania",
             "Luxembourg",
             "Malta",
+            "Monaco",
             "Montenegro",
             "Netherlands (European part only)",
             "Portugal",
@@ -1442,7 +1445,8 @@
     {
         "iso_code": "ILS",
         "regions": [
-            "Israel"
+            "Israel",
+            "Palestine"
         ],
         "description": "Official currency of Israel.",
         "major_unit": "Shekel",
@@ -1586,7 +1590,8 @@
     {
         "iso_code": "JOD",
         "regions": [
-            "Jordan"
+            "Jordan",
+            "Palestine"
         ],
         "description": "Official currency of Jordan, pegged at 0.708/0.710:1 (buy/sell) to the US Dollar.",
         "major_unit": "Dinar",
@@ -3441,9 +3446,11 @@
             "Micronesia",
             "Northern Mariana Islands",
             "Palau",
+            "Palestine",
             "Panama",
             "Puerto Rico",
             "Timor-Leste",
+            "Turks and Caicos Islands",
             "United States Virgin Islands",
             "United States Minor Outlying Islands",
             "Zimbabwe"

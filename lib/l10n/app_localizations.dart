@@ -413,6 +413,12 @@ abstract class AppLocalizations {
   /// **'Currency usage follows the app\'s catalog. Small territories may be easier to find using search.'**
   String get map_catalog_note;
 
+  /// Disclaimer that map boundaries and labels do not imply a position on territorial disputes.
+  ///
+  /// In en, this message translates to:
+  /// **'Illustrative boundaries and labels are based on Natural Earth\'s generalized Admin 0 Map Subunits data. For disputed sovereign borders, Natural Earth defaults to de facto boundaries; alternative claims are not shown. Some subunits are cartographic, not administrative divisions. This is not an authoritative or real-time control map.'**
+  String get map_territorial_disclaimer;
+
   /// No description provided for @map_no_currency.
   ///
   /// In en, this message translates to:

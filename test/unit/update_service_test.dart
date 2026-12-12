@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,14 +9,29 @@ import 'package:http/http.dart' as http;
 import 'package:openfxpedia/services/update_service.dart';
 
 class _FakeHttpClient extends http.BaseClient {
-  _FakeHttpClient(this.body, {this.statusCode = 200});
+  _FakeHttpClient(this.body, {this.statusCode = 200, this.bodyChunks});
 
   final List<int> body;
   final int statusCode;
+  final List<List<int>>? bodyChunks;
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    return http.StreamedResponse(Stream.value(body), statusCode);
+    return http.StreamedResponse(
+      Stream.fromIterable(bodyChunks ?? [body]),
+      statusCode,
+    );
+  }
+}
+
+class _ControlledStreamHttpClient extends http.BaseClient {
+  _ControlledStreamHttpClient(this.stream);
+
+  final Stream<List<int>> stream;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    return http.StreamedResponse(stream, 200);
   }
 }
 
@@ -163,18 +179,40 @@ void main() {
     });
 
     test('rejects downloaded bytes when the digest does not match', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const pathProviderChannel = MethodChannel(
+        'plugins.flutter.io/path_provider',
+      );
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final temporaryDirectory = await Directory.systemTemp.createTemp(
+        'openfxpedia-update-test-',
+      );
+      messenger.setMockMethodCallHandler(
+        pathProviderChannel,
+        (call) async => temporaryDirectory.path,
+      );
+      addTearDown(() async {
+        messenger.setMockMethodCallHandler(pathProviderChannel, null);
+        await temporaryDirectory.delete(recursive: true);
+      });
+
       final service = UpdateService(
-        httpClient: _FakeHttpClient(utf8.encode('tampered update')),
+        httpClient: _FakeHttpClient(
+          utf8.encode('tampered update'),
+          bodyChunks: [utf8.encode('tampered '), utf8.encode('update')],
+        ),
       );
 
-      expect(
-        () => service.downloadVerifiedAsset(
+      await expectLater(
+        service.downloadVerifiedAsset(
           uri: Uri.parse(assetUrl),
           assetName: assetName,
           digest: digest,
         ),
         throwsA(isA<UpdateVerificationException>()),
       );
+      expect(await temporaryDirectory.list().isEmpty, isTrue);
     });
 
     test('writes a verified download to the temporary directory', () async {
@@ -196,7 +234,12 @@ void main() {
         await temporaryDirectory.delete(recursive: true);
       });
 
-      final service = UpdateService(httpClient: _FakeHttpClient(body));
+      final service = UpdateService(
+        httpClient: _FakeHttpClient(
+          body,
+          bodyChunks: [body.sublist(0, 5), body.sublist(5)],
+        ),
+      );
       final file = await service.downloadVerifiedAsset(
         uri: Uri.parse(assetUrl),
         assetName: assetName,
@@ -205,6 +248,55 @@ void main() {
 
       expect(await file.exists(), isTrue);
       expect(await file.readAsBytes(), body);
+      expect(file.parent.parent.path, temporaryDirectory.path);
+      expect(file.path.endsWith('.part'), isFalse);
+    });
+
+    test('enforces a total timeout across streamed chunks', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const pathProviderChannel = MethodChannel(
+        'plugins.flutter.io/path_provider',
+      );
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final temporaryDirectory = await Directory.systemTemp.createTemp(
+        'openfxpedia-update-test-',
+      );
+      messenger.setMockMethodCallHandler(
+        pathProviderChannel,
+        (call) async => temporaryDirectory.path,
+      );
+      final streamSubscribed = Completer<void>();
+      var streamCancelled = false;
+      final streamController = StreamController<List<int>>(
+        onListen: () => streamSubscribed.complete(),
+        onCancel: () => streamCancelled = true,
+      );
+      addTearDown(() async {
+        messenger.setMockMethodCallHandler(pathProviderChannel, null);
+        await streamController.close();
+        await temporaryDirectory.delete(recursive: true);
+      });
+
+      final service = UpdateService(
+        httpClient: _ControlledStreamHttpClient(streamController.stream),
+        downloadTimeout: const Duration(milliseconds: 1200),
+      );
+      final stopwatch = Stopwatch()..start();
+      final download = service.downloadVerifiedAsset(
+        uri: Uri.parse(assetUrl),
+        assetName: assetName,
+        digest: digest,
+      );
+
+      await streamSubscribed.future;
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      streamController.add(utf8.encode('partial update'));
+
+      await expectLater(download, throwsA(isA<TimeoutException>()));
+      expect(stopwatch.elapsed, lessThan(const Duration(milliseconds: 1700)));
+      expect(streamCancelled, isTrue);
+      expect(await temporaryDirectory.list().isEmpty, isTrue);
     });
 
     test('rejects failed download responses', () async {

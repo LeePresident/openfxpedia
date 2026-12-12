@@ -178,6 +178,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get map_catalog_note => '货币使用情况依据应用内目录。较小的地区可能更容易通过搜索找到。';
 
   @override
+  String get map_territorial_disclaimer =>
+      '边界和标注仅供参考，依据 Natural Earth 概化后的 Admin 0 Map Subunits 数据绘制。存在争议的主权边界默认采用 Natural Earth 的实际控制边界；本地图不显示其他主张线。部分子区域仅为制图划分，并非行政区划。本地图不是权威或实时的实际控制图。';
+
+  @override
   String get map_no_currency => '目录中没有列出此地区的货币。';
 
   @override
@@ -681,6 +685,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get map_catalog_note => '货币使用情况依据应用内目录。较小的地区可能更容易通过搜索找到。';
 
   @override
+  String get map_territorial_disclaimer =>
+      '边界和标注仅供参考，依据 Natural Earth 概化后的 Admin 0 Map Subunits 数据绘制。存在争议的主权边界默认采用 Natural Earth 的实际控制边界；本地图不显示其他主张线。部分子区域仅为制图划分，并非行政区划。本地图不是权威或实时的实际控制图。';
+
+  @override
   String get map_no_currency => '目录中没有列出此地区的货币。';
 
   @override
@@ -1182,6 +1190,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get map_catalog_note => '貨幣使用情況依據應用程式內的目錄。較小的地區可能更容易透過搜尋找到。';
+
+  @override
+  String get map_territorial_disclaimer =>
+      '界線與標示僅供參考，依據 Natural Earth 概化後的 Admin 0 Map Subunits 資料繪製。具爭議的主權邊界預設採用 Natural Earth 的實際控制界線；本地圖不顯示其他主張界線。部分子區域僅為製圖劃分，並非行政區劃。本地圖並非權威或即時的實際控制圖。';
 
   @override
   String get map_no_currency => '目錄中沒有列出此地區的貨幣。';

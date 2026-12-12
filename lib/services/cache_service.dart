@@ -1,17 +1,23 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import '../core/config.dart';
 import '../models/cached_catalog.dart';
 import '../models/cached_rate_snapshot.dart';
+import 'error_classifier.dart';
 
 class CacheService {
+  CacheService({Directory? supportDirectory})
+    : _supportDirectoryOverride = supportDirectory;
+
   late Box<String> _ratesBox;
   late Box<String> _currenciesBox;
   late Box<String> _prefsBox;
+  final Directory? _supportDirectoryOverride;
 
   static bool _compactWhenWasteful(int entries, int deletedEntries) {
     return entries > 0 && deletedEntries > 20 && deletedEntries / entries > 0.2;
@@ -22,7 +28,8 @@ class CacheService {
 
   Future<void> init() async {
     if (_initialized) return;
-    final supportDirectory = await getApplicationSupportDirectory();
+    final supportDirectory =
+        _supportDirectoryOverride ?? await getApplicationSupportDirectory();
     _supportDirectory = supportDirectory;
     Hive.init(supportDirectory.path);
     final encryptionKey = await _loadEncryptionKey(supportDirectory);
@@ -191,22 +198,45 @@ class CacheService {
       );
     }
 
-    final decoded = jsonDecode(raw) as Map<String, dynamic>;
-    final timestamp = DateTime.parse(decoded['timestamp'] as String);
-    final fetchedAt = decoded['fetchedAt'] == null
+    final decoded = _decodeObject(raw);
+    if (decoded == null) {
+      _discardInvalidEntry(_ratesBox, base.toLowerCase(), 'rate_snapshot');
+      return _emptyRateSnapshot();
+    }
+
+    final timestamp = _parseDate(decoded['timestamp']);
+    final fetchedAtValue = decoded['fetchedAt'];
+    final fetchedAt = fetchedAtValue == null
         ? timestamp
-        : DateTime.parse(decoded['fetchedAt'] as String);
+        : _parseDate(fetchedAtValue);
+    final rawRates = decoded['rates'];
+    final source = decoded['source'];
+    if (timestamp == null ||
+        fetchedAt == null ||
+        rawRates is! Map<String, dynamic> ||
+        rawRates.isEmpty ||
+        (source != null && source is! String)) {
+      _discardInvalidEntry(_ratesBox, base.toLowerCase(), 'rate_snapshot');
+      return _emptyRateSnapshot();
+    }
+
+    final rates = <String, double>{};
+    for (final entry in rawRates.entries) {
+      final value = entry.value;
+      if (value is! num || !value.isFinite || value <= 0) {
+        _discardInvalidEntry(_ratesBox, base.toLowerCase(), 'rate_snapshot');
+        return _emptyRateSnapshot();
+      }
+      rates[entry.key] = value.toDouble();
+    }
     final stale =
         DateTime.now().toUtc().difference(fetchedAt).inHours >= ttlHours;
 
-    final rates = (decoded['rates'] as Map<String, dynamic>).map(
-      (k, v) => MapEntry(k, (v as num).toDouble()),
-    );
     return CachedRateSnapshot(
       rates: rates,
       timestamp: timestamp,
       fetchedAt: fetchedAt,
-      source: decoded['source'] as String?,
+      source: source as String?,
       isStale: stale,
     );
   }
@@ -242,14 +272,32 @@ class CacheService {
       return const CachedCatalog(catalog: null, timestamp: null, isStale: true);
     }
 
-    final decoded = jsonDecode(raw) as Map<String, dynamic>;
-    final timestamp = DateTime.parse(decoded['timestamp'] as String);
+    final decoded = _decodeObject(raw);
+    if (decoded == null) {
+      _discardInvalidEntry(_currenciesBox, 'catalog', 'currency_catalog');
+      return _emptyCatalog();
+    }
+
+    final timestamp = _parseDate(decoded['timestamp']);
+    final rawCatalog = decoded['catalog'];
+    if (timestamp == null ||
+        rawCatalog is! Map<String, dynamic> ||
+        rawCatalog.isEmpty) {
+      _discardInvalidEntry(_currenciesBox, 'catalog', 'currency_catalog');
+      return _emptyCatalog();
+    }
+
+    final catalog = <String, String>{};
+    for (final entry in rawCatalog.entries) {
+      if (entry.value is! String) {
+        _discardInvalidEntry(_currenciesBox, 'catalog', 'currency_catalog');
+        return _emptyCatalog();
+      }
+      catalog[entry.key] = entry.value as String;
+    }
     final stale =
         DateTime.now().toUtc().difference(timestamp).inHours >= ttlHours;
 
-    final catalog = (decoded['catalog'] as Map<String, dynamic>).map(
-      (k, v) => MapEntry(k, v.toString()),
-    );
     return CachedCatalog(
       catalog: catalog,
       timestamp: timestamp,
@@ -264,7 +312,65 @@ class CacheService {
   List<String> getFavorites() {
     final raw = _prefsBox.get(AppConfig.favoritesKey);
     if (raw == null) return [];
-    return (jsonDecode(raw) as List<dynamic>).cast<String>();
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List<dynamic> && decoded.every((item) => item is String)) {
+        return decoded.cast<String>();
+      }
+    } on FormatException {
+      _discardInvalidEntry(_prefsBox, AppConfig.favoritesKey, 'favorites');
+      return [];
+    }
+    _discardInvalidEntry(_prefsBox, AppConfig.favoritesKey, 'favorites');
+    return [];
+  }
+
+  Map<String, dynamic>? _decodeObject(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) return decoded;
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
+
+  DateTime? _parseDate(Object? value) {
+    return value is String ? DateTime.tryParse(value) : null;
+  }
+
+  CachedRateSnapshot _emptyRateSnapshot() => const CachedRateSnapshot(
+    rates: null,
+    timestamp: null,
+    source: null,
+    isStale: true,
+  );
+
+  CachedCatalog _emptyCatalog() =>
+      const CachedCatalog(catalog: null, timestamp: null, isStale: true);
+
+  void _discardInvalidEntry(Box<String> box, String key, String entryType) {
+    _logInvalidEntry(entryType);
+    unawaited(_removeInvalidEntry(box, key, entryType));
+  }
+
+  Future<void> _removeInvalidEntry(
+    Box<String> box,
+    String key,
+    String entryType,
+  ) async {
+    try {
+      await box.delete(key);
+    } catch (error) {
+      debugPrint(
+        'Cache cleanup failed for $entryType: '
+        '${ErrorClassifier.codeFor(error)}',
+      );
+    }
+  }
+
+  void _logInvalidEntry(String entryType) {
+    debugPrint('Ignoring invalid cached $entryType.');
   }
 
   Future<void> putString(String key, String value) async {

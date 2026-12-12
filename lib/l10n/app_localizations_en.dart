@@ -181,6 +181,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Currency usage follows the app\'s catalog. Small territories may be easier to find using search.';
 
   @override
+  String get map_territorial_disclaimer =>
+      'Illustrative boundaries and labels are based on Natural Earth\'s generalized Admin 0 Map Subunits data. For disputed sovereign borders, Natural Earth defaults to de facto boundaries; alternative claims are not shown. Some subunits are cartographic, not administrative divisions. This is not an authoritative or real-time control map.';
+
+  @override
   String get map_no_currency => 'No currency is listed for this region.';
 
   @override

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,6 +7,8 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import '../core/config.dart';
+
+const _updateDownloadTimeout = Duration(seconds: 60);
 
 class LatestStableRelease {
   const LatestStableRelease({required this.version, required this.data});
@@ -31,10 +34,14 @@ class VerifiedUpdateArtifact {
 }
 
 class UpdateService {
-  UpdateService({http.Client? httpClient})
-    : _httpClient = httpClient ?? http.Client();
+  UpdateService({
+    http.Client? httpClient,
+    Duration downloadTimeout = _updateDownloadTimeout,
+  }) : _httpClient = httpClient ?? http.Client(),
+       _downloadTimeout = downloadTimeout;
 
   final http.Client _httpClient;
+  final Duration _downloadTimeout;
 
   Future<LatestStableRelease?> fetchLatestStableRelease() async {
     var page = 1;
@@ -146,29 +153,99 @@ class UpdateService {
     required String assetName,
     required String digest,
   }) async {
+    if (assetName.isEmpty ||
+        assetName == '.' ||
+        assetName == '..' ||
+        assetName.contains('/') ||
+        assetName.contains(r'\')) {
+      throw const UpdateVerificationException('Invalid update asset name');
+    }
+
+    final stopwatch = Stopwatch()..start();
     final response = await _httpClient
-        .get(uri)
-        .timeout(const Duration(seconds: 60));
+        .send(http.Request('GET', uri))
+        .timeout(_downloadTimeout);
     if (response.statusCode != 200) {
+      await response.stream.listen(null).cancel();
       throw UpdateVerificationException(
         'Update download failed (${response.statusCode})',
       );
     }
 
-    final expectedDigest = _normalizeDigest(digest);
-    final actualDigest = sha256.convert(response.bodyBytes).toString();
-    if (actualDigest != expectedDigest) {
-      throw const UpdateVerificationException(
-        'Downloaded update failed integrity verification',
-      );
-    }
-
     final temporaryDirectory = await getTemporaryDirectory();
-    final file = File(
-      '${temporaryDirectory.path}${Platform.pathSeparator}$assetName',
+    final downloadDirectory = await temporaryDirectory.createTemp(
+      'openfxpedia-update-',
     );
-    await file.writeAsBytes(response.bodyBytes, flush: true);
-    return file;
+    final partialFile = File(
+      '${downloadDirectory.path}${Platform.pathSeparator}$assetName.part',
+    );
+    final file = File(
+      '${downloadDirectory.path}${Platform.pathSeparator}$assetName',
+    );
+    var completed = false;
+
+    try {
+      final remainingTimeout = _downloadTimeout - stopwatch.elapsed;
+      if (remainingTimeout <= Duration.zero) {
+        await response.stream.listen(null).cancel();
+        throw TimeoutException('Update download timed out');
+      }
+
+      final output = partialFile.openWrite();
+      final digestSink = _DigestSink();
+      final digestInput = sha256.startChunkedConversion(digestSink);
+      final responseIterator = StreamIterator<List<int>>(response.stream);
+
+      try {
+        while (true) {
+          final timeRemaining = _downloadTimeout - stopwatch.elapsed;
+          if (timeRemaining <= Duration.zero) {
+            throw TimeoutException('Update download timed out');
+          }
+          final hasNext = await responseIterator.moveNext().timeout(
+            timeRemaining,
+            onTimeout: () =>
+                throw TimeoutException('Update download timed out'),
+          );
+          if (!hasNext) break;
+          if (stopwatch.elapsed >= _downloadTimeout) {
+            throw TimeoutException('Update download timed out');
+          }
+          final chunk = responseIterator.current;
+          digestInput.add(chunk);
+          output.add(chunk);
+        }
+        if (stopwatch.elapsed >= _downloadTimeout) {
+          throw TimeoutException('Update download timed out');
+        }
+        await output.flush();
+      } finally {
+        try {
+          await responseIterator.cancel();
+        } finally {
+          try {
+            digestInput.close();
+          } finally {
+            await output.close();
+          }
+        }
+      }
+
+      final actualDigest = digestSink.digest?.toString();
+      if (actualDigest != _normalizeDigest(digest)) {
+        throw const UpdateVerificationException(
+          'Downloaded update failed integrity verification',
+        );
+      }
+
+      final verifiedFile = await partialFile.rename(file.path);
+      completed = true;
+      return verifiedFile;
+    } finally {
+      if (!completed && await downloadDirectory.exists()) {
+        await downloadDirectory.delete(recursive: true);
+      }
+    }
   }
 
   bool _isAllowedAssetUri(Uri uri, String assetName) {
@@ -195,4 +272,16 @@ class UpdateService {
     final trimmed = value.trim().toLowerCase();
     return trimmed.startsWith('sha256:') ? trimmed.substring(7) : trimmed;
   }
+}
+
+class _DigestSink implements Sink<Digest> {
+  Digest? digest;
+
+  @override
+  void add(Digest value) {
+    digest = value;
+  }
+
+  @override
+  void close() {}
 }
