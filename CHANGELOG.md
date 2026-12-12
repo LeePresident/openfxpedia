@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.0.9] - 2026-12-12
+
+- Added an offline currency map for exploring currency usage by region.
+- Improved map coverage, region lookup, cache reliability, and startup localization compatibility.
+- Improved Linux release dependencies and automated bundle smoke checks.
+- Updated dependencies and expanded release and platform tests.
+
 ## [1.0.8] - 2026-11-14
 
 - Added Linux desktop support with versioned x86_64 release bundles.

@@ -1,5 +1,43 @@
 [
     {
+        "version": "v1.0.9",
+        "date": "2026-12-12",
+        "summary": "Added an offline currency map and improved regional coverage, cache reliability, localization compatibility, and Linux releases.",
+        "highlights": [
+            "Added an offline currency map for exploring currency usage by region.",
+            "Improved regional coverage and region lookup for the currency map.",
+            "Improved cache reliability and startup localization compatibility.",
+            "Improved Linux release dependencies and automated bundle smoke checks.",
+            "Updated dependencies and expanded release and platform tests."
+        ],
+        "translations": {
+            "zh_Hans": {
+                "version": "v1.0.9",
+                "date": "2026-12-12",
+                "summary": "新增离线货币地图，并改进地区覆盖、缓存可靠性、本地化兼容性和 Linux 发布流程。",
+                "highlights": [
+                    "新增离线货币地图，可按地区查看货币使用情况。",
+                    "改进货币地图的地区覆盖和地区查询。",
+                    "提升缓存可靠性和启动时的本地化兼容性。",
+                    "改进 Linux 发布依赖和自动化发布包冒烟测试。",
+                    "更新依赖，并扩展发布和平台测试。"
+                ]
+            },
+            "zh_Hant": {
+                "version": "v1.0.9",
+                "date": "2026-12-12",
+                "summary": "新增離線貨幣地圖，並改進地區覆蓋、快取可靠性、在地化相容性和 Linux 發行流程。",
+                "highlights": [
+                    "新增離線貨幣地圖，可依地區查看貨幣使用情況。",
+                    "改進貨幣地圖的地區覆蓋和地區查詢。",
+                    "提升快取可靠性和啟動時的在地化相容性。",
+                    "改進 Linux 發行相依套件和自動化發行套件冒煙測試。",
+                    "更新相依套件，並擴充發行和平台測試。"
+                ]
+            }
+        }
+    },
+    {
         "version": "v1.0.8",
         "date": "2026-11-14",
         "summary": "Added Linux desktop support and multi-currency comparison, with faster currency search and improved localization.",
