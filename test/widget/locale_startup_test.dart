@@ -32,6 +32,11 @@ void main() {
           locale: entry.key,
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: appLocalizationDelegates,
+          builder: (context, child) {
+            // Legacy dependencies read Flutter SDK MaterialLocalizations.
+            // ignore: deprecated_member_use
+            return MaterialUiCompatibilityBridge(child: child!);
+          },
           home: Builder(
             builder: (context) {
               final material = MaterialLocalizations.of(context);
