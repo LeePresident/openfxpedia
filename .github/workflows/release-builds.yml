@@ -36,6 +36,12 @@ jobs:
       - name: Install NSIS
         run: choco install nsis --yes --no-progress
 
+      - name: Install unzip
+        shell: bash
+        run: |
+          choco install unzip --yes --no-progress
+          command -v unzip
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
