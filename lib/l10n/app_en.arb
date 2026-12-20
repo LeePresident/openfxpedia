@@ -169,6 +169,10 @@
     "@map_territorial_disclaimer": {
         "description": "Disclaimer that map boundaries and labels do not imply a position on territorial disputes."
     },
+    "map_antarctica": "Antarctica",
+    "@map_antarctica": {
+        "description": "Localized name for Antarctica on the currency map."
+    },
     "map_no_currency": "No currency is listed for this region.",
     "map_no_map": "Could not load the offline map.",
     "map_zoom_in": "Zoom in",

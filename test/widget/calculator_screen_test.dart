@@ -408,6 +408,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('貨幣地圖'), findsOneWidget);
     expect(find.text('ZWG — Zimbabwe Gold'), findsOneWidget);
+    final mapBounds = tester.getRect(map);
+    await tester.tapAt(
+      mapBounds.topLeft +
+          Offset(mapBounds.width * 0.5, mapBounds.height * (165 / 180)),
+    );
+    await tester.pumpAndSettle();
+    if (find.byType(SimpleDialog).evaluate().isNotEmpty) {
+      await tester.tap(find.text('南極洲').first);
+      await tester.pumpAndSettle();
+    }
+    expect(find.byType(SimpleDialog), findsNothing);
+    expect(find.text('南極洲'), findsOneWidget);
+    expect(find.text('目錄中沒有列出此地區的貨幣。'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(CurrencyMapScreen), findsNothing);

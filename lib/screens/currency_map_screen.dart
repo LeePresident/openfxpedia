@@ -59,7 +59,13 @@ class _CurrencyMapScreenState extends State<CurrencyMapScreen> {
                 child: Text(
                   region.code == null
                       ? region.name
-                      : _nameForCode(currencies, region.code!) ?? region.name,
+                      : _regionNameForCode(
+                              l10n,
+                              currencies,
+                              region.code!,
+                              region.name,
+                            ) ??
+                            region.name,
                 ),
               ),
           ],
@@ -116,7 +122,7 @@ class _CurrencyMapScreenState extends State<CurrencyMapScreen> {
     }).toList();
     final localizedRegionName = _regionCode == null
         ? _regionName
-        : _nameForCode(currencies, _regionCode!) ?? _regionName;
+        : _regionNameForCode(l10n, currencies, _regionCode!, _regionName);
     final highlightedCodes =
         selectedCurrency?.regionCodes
             .whereType<String>()
@@ -373,6 +379,16 @@ String? _nameForCode(List<Currency> currencies, String code) {
     }
   }
   return null;
+}
+
+String? _regionNameForCode(
+  AppLocalizations l10n,
+  List<Currency> currencies,
+  String code,
+  String? fallback,
+) {
+  if (code == 'AQ') return l10n.map_antarctica;
+  return _nameForCode(currencies, code) ?? fallback;
 }
 
 class _WorldMapPainter extends CustomPainter {

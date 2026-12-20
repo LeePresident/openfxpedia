@@ -209,6 +209,7 @@
     "map_instructions": "在地圖上選擇國家或地區，或搜尋貨幣以醒目顯示使用該貨幣的地區。",
     "map_catalog_note": "貨幣使用情況依據應用程式內的目錄。較小的地區可能更容易透過搜尋找到。",
     "map_territorial_disclaimer": "界線與標示僅供參考，依據 Natural Earth 概化後的 Admin 0 Map Subunits 資料繪製。具爭議的主權邊界預設採用 Natural Earth 的實際控制界線；本地圖不顯示其他主張界線。部分子區域僅為製圖劃分，並非行政區劃。本地圖並非權威或即時的實際控制圖。",
+    "map_antarctica": "南極洲",
     "map_no_currency": "目錄中沒有列出此地區的貨幣。",
     "map_no_map": "無法載入離線地圖。",
     "map_zoom_in": "放大",
