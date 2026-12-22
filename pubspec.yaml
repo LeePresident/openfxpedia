@@ -15,7 +15,7 @@ dependencies:
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   open_filex: ^5.0.0
-  path_provider: ^2.1.6
+  path_provider: ^2.1.7
   provider: ^6.1.6
   flutter_svg: ^2.5.1
   country_flags: ^4.2.0
@@ -26,7 +26,7 @@ dependencies:
   pinyin: 3.3.0
   fl_chart: ^1.3.2
   sealed_currencies: ^3.5.0
-  material_ui: ^1.11.1
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:
